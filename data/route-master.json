@@ -1,0 +1,32 @@
+{
+  "description": "Master route list for GroupBooking OCR. Keep routes as 3-letter IATA origin/destination pairs. Use this file as the source of truth when adding route validation or OCR route correction logic.",
+  "format": {
+    "origin": "3-letter IATA airport code",
+    "destination": "3-letter IATA airport code",
+    "route": "ORIGIN-DEST"
+  },
+  "notes": [
+    "The route should match the blue highlighted row in section 2 - Legs on the Fare Selection screen.",
+    "Use uppercase airport codes only.",
+    "Add one route object per direction. For round-trip markets, store both directions if both are valid.",
+    "The route screenshot provided in chat is too narrow to transcribe safely. Replace or extend the sample routes below with the full route list from a text, CSV, Excel file, or a clearer screenshot."
+  ],
+  "routes": [
+    {"origin":"BOM","destination":"DAD","route":"BOM-DAD"},
+    {"origin":"DAD","destination":"BOM","route":"DAD-BOM"},
+    {"origin":"HAN","destination":"TPE","route":"HAN-TPE"},
+    {"origin":"TPE","destination":"HAN","route":"TPE-HAN"},
+    {"origin":"ICN","destination":"DAD","route":"ICN-DAD"},
+    {"origin":"DAD","destination":"ICN","route":"DAD-ICN"},
+    {"origin":"SGN","destination":"ICN","route":"SGN-ICN"},
+    {"origin":"ICN","destination":"SGN","route":"ICN-SGN"},
+    {"origin":"SGN","destination":"NRT","route":"SGN-NRT"},
+    {"origin":"NRT","destination":"SGN","route":"NRT-SGN"},
+    {"origin":"SGN","destination":"HAN","route":"SGN-HAN"},
+    {"origin":"HAN","destination":"SGN","route":"HAN-SGN"},
+    {"origin":"SGN","destination":"MNL","route":"SGN-MNL"},
+    {"origin":"MNL","destination":"SGN","route":"MNL-SGN"},
+    {"origin":"PQC","destination":"HKG","route":"PQC-HKG"},
+    {"origin":"HKG","destination":"PQC","route":"HKG-PQC"}
+  ]
+}

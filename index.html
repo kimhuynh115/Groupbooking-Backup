@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GroupBooking - VJ Fare Average OCR</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div id="loginBox" class="login-box">
+    <h2>GroupBooking</h2>
+    <input id="username" placeholder="Username" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button onclick="loginLocal()">Login</button>
+    <div id="loginMessage" class="error"></div>
+</div>
+
+<div id="appArea" style="display:none;">
+<header class="topbar">
+    <div>
+        <h2>GroupBooking - VJ Round Trip Fare Average OCR</h2>
+        <div class="muted">User: <span id="currentUserLabel"></span></div>
+    </div>
+    <div class="top-actions">
+        <button onclick="showTab('ocrTab')">OCR</button>
+        <button onclick="showTab('historyTab')">History</button>
+        <button onclick="showTab('usersTab')" id="usersTabBtn">Users</button>
+        <button onclick="logoutLocal()" class="secondary">Logout</button>
+    </div>
+</header>
+
+<section id="ocrTab" class="tab active">
+<div class="toolbar">
+    Pax:
+    <input type="number" id="paxInput" value="66" min="1">
+    Currency:
+    <input id="currencyInput" placeholder="Required" maxlength="3" list="currencyOptions" autocomplete="off" style="text-transform:uppercase">
+    <datalist id="currencyOptions">
+        <option value="EUR"></option>
+        <option value="VND"></option>
+        <option value="USD"></option>
+        <option value="THB"></option>
+        <option value="SGD"></option>
+        <option value="INR"></option>
+        <option value="AUD"></option>
+        <option value="CNY"></option>
+        <option value="JPY"></option>
+        <option value="TWD"></option>
+        <option value="KRW"></option>
+        <option value="MYR"></option>
+        <option value="HKD"></option>
+        <option value="IDR"></option>
+    </datalist>
+    <button onclick="processBoth()">OCR + Calculate</button>
+    <button onclick="copyFinalResult()">Copy Result</button>
+    <span id="telegramStatus" class="inline-status"></span>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <h3>OW / Chặng 1</h3>
+        <div class="route">Flight: <span id="route1">Waiting OCR...</span></div>
+        <input type="file" id="imageInput1" accept="image/*">
+        <div id="status1" class="status"></div>
+        <h4>OCR Preview</h4>
+        <div id="ocrPreview1" class="ocr"></div>
+        <h4>Parsed Fare Table</h4>
+        <table id="parsedTable1"></table>
+        <h4>Calculation Result</h4>
+        <div id="summary1" class="summary"></div>
+        <table id="resultTable1"></table>
+    </div>
+
+    <div class="panel">
+        <h3>RT / Chặng 2</h3>
+        <div class="route">Flight: <span id="route2">Waiting OCR...</span></div>
+        <input type="file" id="imageInput2" accept="image/*">
+        <div id="status2" class="status"></div>
+        <h4>OCR Preview</h4>
+        <div id="ocrPreview2" class="ocr"></div>
+        <h4>Parsed Fare Table</h4>
+        <table id="parsedTable2"></table>
+        <h4>Calculation Result</h4>
+        <div id="summary2" class="summary"></div>
+        <table id="resultTable2"></table>
+    </div>
+</div>
+
+<div class="result-grid">
+    <div class="finalBox">
+        <h3>Round Trip Result</h3>
+        <pre id="roundTripSummary">Waiting calculation...</pre>
+    </div>
+    <div class="finalBox">
+        <h3>Selected Fare Result</h3>
+        <pre id="selectedFareSummary">Waiting calculation...</pre>
+    </div>
+</div>
+</section>
+
+<section id="historyTab" class="tab">
+    <div class="panel">
+        <h3>OCR History</h3>
+        <div class="toolbar">
+            <button onclick="renderHistory()">Refresh</button>
+            <button onclick="exportHistoryJSON()">Export JSON</button>
+            <button onclick="exportHistoryExcel()">Export Excel</button>
+            <button onclick="importHistoryJSONPrompt()">Import JSON</button>
+            <input type="file" id="historyImportFile" accept=".json" style="display:none" onchange="importHistoryJSON(event)">
+        </div>
+        <div class="toolbar history-filters">
+            Filter:
+            <input id="historySearch" placeholder="Request, user, flight, currency" oninput="updateHistoryFilters(true)">
+            Currency:
+            <select id="historyCurrencyFilter" onchange="updateHistoryFilters(true)">
+                <option value="">All</option>
+                <option value="EUR">EUR</option>
+                <option value="VND">VND</option>
+                <option value="USD">USD</option>
+                <option value="THB">THB</option>
+                <option value="SGD">SGD</option>
+                <option value="INR">INR</option>
+                <option value="AUD">AUD</option>
+                <option value="CNY">CNY</option>
+                <option value="JPY">JPY</option>
+                <option value="TWD">TWD</option>
+                <option value="KRW">KRW</option>
+                <option value="MYR">MYR</option>
+                <option value="HKD">HKD</option>
+                <option value="IDR">IDR</option>
+            </select>
+            Rows:
+            <select id="historyPageSize" onchange="updateHistoryFilters(true)">
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+            </select>
+            <button class="secondary" onclick="changeHistoryPage(-1)" id="historyPrevBtn">Prev</button>
+            <button class="secondary" onclick="changeHistoryPage(1)" id="historyNextBtn">Next</button>
+            <span id="historyPageInfo" class="inline-status"></span>
+        </div>
+        <table id="historyTable"></table>
+    </div>
+</section>
+
+<section id="usersTab" class="tab">
+    <div class="panel">
+        <h3>User Management</h3>
+        <div class="form-row">
+            <input id="newUsername" placeholder="New username">
+            <input id="newPassword" placeholder="Password" type="password">
+            <select id="newRole">
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+            </select>
+            <button onclick="addUser()">Add User</button>
+        </div>
+
+        <h4>Change Password</h4>
+        <div class="form-row">
+            <input id="changeUser" placeholder="Username">
+            <input id="changePassword" placeholder="New password" type="password">
+            <button onclick="changePassword()">Change</button>
+        </div>
+
+        <table id="usersTable"></table>
+    </div>
+</section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
